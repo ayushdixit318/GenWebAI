@@ -1,48 +1,58 @@
-import React from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { signInWithPopup, GoogleAuthProvider } from "firebase/auth";
+import { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { signInWithPopup } from "firebase/auth";
+import { useDispatch, useSelector } from "react-redux";
+import { useLocation, useNavigate } from "react-router-dom";
 import { auth, provider } from "../../firebase";
-import axios from "axios";
-import { serverUrl } from "../../App.jsx";
-import { useDispatch } from "react-redux";
-import { setUserData } from "../../redux/userSlice.js";
+import { api, getErrorMessage } from "../../lib/api";
+import { closeLogin, setUserData } from "../../redux/userSlice.js";
 
+const POPUP_DISMISSED = ["auth/popup-closed-by-user", "auth/cancelled-popup-request", "auth/user-cancelled"];
 
-function Login({ open, onClose }) {
+function Login() {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const open = useSelector((state) => state.user.loginOpen);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const onClose = () => {
+    if (loading) return;
+    setError("");
+    dispatch(closeLogin());
+  };
+
   const handleGoogleLogin = async () => {
+    if (loading) return;
+    setLoading(true);
+    setError("");
     try {
       const result = await signInWithPopup(auth, provider);
-      if (!result.user) {
-        alert("Google sign-in failed. Please try again.");
-        return;
-      }
+      // Send only the Firebase ID token; the server verifies it and reads name/email/avatar from it.
+      const idToken = await result.user.getIdToken();
+      const response = await api.post("/api/auth/google", { idToken });
+      if (!response.data?.user) throw new Error("Invalid server response");
 
-      const response = await axios.post(
-        `${serverUrl}/api/auth/google`,
-        {
-          name: result.user.displayName,
-          email: result.user.email,
-          avatar: result.user.photoURL,
-        },
-        { withCredentials: true }
-      );
-
-      if (response.data && response.data.user) {
-        dispatch(setUserData(response.data.user));
-        onClose();
+      dispatch(setUserData(response.data.user));
+      dispatch(closeLogin());
+      const from = location.state?.from;
+      if (from && from !== location.pathname) navigate(from, { replace: true });
+    } catch (err) {
+      if (POPUP_DISMISSED.includes(err?.code)) {
+        // user closed the Google popup
+      } else if (err?.code === "auth/popup-blocked") {
+        setError("Your browser blocked the sign-in popup. Allow popups for this site and try again.");
+      } else if (err?.code === "auth/unauthorized-domain") {
+        setError("This domain isn't authorized for Google sign-in yet.");
+      } else if (err?.code?.startsWith?.("auth/")) {
+        setError("Google sign-in failed. Please try again.");
       } else {
-        alert("Login failed: Invalid server response");
+        console.error("Login error:", err);
+        setError(getErrorMessage(err, "Sign-in failed. Please try again."));
       }
-    } catch (error) {
-      console.error("Google login error:", error);
-      if (error.response?.data?.message) {
-        alert(`Login failed: ${error.response.data.message}`);
-      } else if (error.message.includes("popup-closed")) {
-        // User closed the popup, no need to alert
-      } else {
-        alert(`Login failed: ${error.message || "Unknown error occurred"}`);
-      }
+    } finally {
+      setLoading(false);
     }
   };
   return (
@@ -77,6 +87,7 @@ function Login({ open, onClose }) {
                 className="absolute -top-32 -left-32 w-80 h-80 bg-purple-500/30 blur-[140px]"
               />
               <button
+                aria-label="Close"
                 className="absolute top-5 right-5 z-20 text-zinc-400 hover:text-white transition text-lg"
                 onClick={onClose}
               >
@@ -97,8 +108,9 @@ function Login({ open, onClose }) {
                 <motion.button
                   whileHover={{ scale: 1.04 }}
                   whileTap={{ scale: 0.96 }}
-                  className="group relative w-full h-12 rounded-full bg-white text-black font-semibold shadow-xl overflow-hidden hover:cursor-pointer"
+                  className="group relative w-full h-12 rounded-full bg-white text-black font-semibold shadow-xl overflow-hidden hover:cursor-pointer disabled:opacity-70 disabled:cursor-wait"
                   onClick={handleGoogleLogin}
+                  disabled={loading}
                 >
                   <div className="absolute inset-0 bg-linear-to-r from-zinc-100 to-white opacity-0 group-hover:opacity-100 transition" />
                   <div className="relative flex justify-center gap-3">
@@ -107,9 +119,15 @@ function Login({ open, onClose }) {
                       alt=""
                       className="h-6 w-6"
                     />
-                    Continue with Google
+                    {loading ? "Signing in…" : "Continue with Google"}
                   </div>
                 </motion.button>
+
+                {error && (
+                  <p role="alert" className="mt-4 text-sm text-red-400">
+                    {error}
+                  </p>
+                )}
 
                 <div className="flex items-center gap-4 my-10">
                   <div className="h-px flex-1 bg-white/10" />
