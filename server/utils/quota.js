@@ -24,7 +24,7 @@ export const reserveQuota = async (userId, kind) => {
   const user = await User.findOneAndUpdate(
     { _id: userId, "usage.day": day, [`usage.${kind}`]: { $lt: LIMITS[kind] } },
     { $inc: { [`usage.${kind}`]: 1 } },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!user) return null;
   return LIMITS[kind] - user.usage[kind];

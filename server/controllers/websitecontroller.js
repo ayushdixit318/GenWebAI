@@ -177,26 +177,52 @@ const readPrompt = (req, res) => {
   return prompt;
 };
 
-/** Calls the AI up to MAX_ATTEMPTS times until it returns parseable HTML. */
+// The client waits up to 420s; finish (success or error) before that.
+const TOTAL_BUDGET_MS = 400_000;
+const MIN_RETRY_MS = 90_000; // don't start a retry with less time than this left
+
+/**
+ * Calls the AI up to MAX_ATTEMPTS times until it returns parseable HTML.
+ * Retries on invalid output and on transient failures (dropped/empty/in-body errors),
+ * but only while there's enough of the time budget left.
+ */
 const generateWithRetry = async (messages) => {
+  const deadline = Date.now() + TOTAL_BUDGET_MS;
+  let lastError = null;
+  let invalidOutput = false;
+
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-    const chat =
-      attempt === 1
-        ? messages
-        : [
-            ...messages,
-            {
-              role: "user",
-              content:
-                "Your previous answer was not valid. RETURN ONLY RAW JSON in the exact format { \"message\": string, \"code\": string }.",
-            },
-          ];
-    const raw = await generateResponse(chat);
-    const parsed = extractJson(raw);
-    if (parsed?.code && /<html[\s>]/i.test(parsed.code)) return parsed;
-    console.warn(`AI attempt ${attempt} returned an unparseable response (${raw.length} chars)`);
+    const remaining = deadline - Date.now();
+    if (attempt > 1 && remaining < MIN_RETRY_MS) break;
+
+    const chat = invalidOutput
+      ? [
+          ...messages,
+          {
+            role: "user",
+            content:
+              "Your previous answer was not valid. RETURN ONLY RAW JSON in the exact format { \"message\": string, \"code\": string }.",
+          },
+        ]
+      : messages;
+
+    try {
+      const raw = await generateResponse(chat, { timeoutMs: Math.min(remaining, 360_000) });
+      const parsed = extractJson(raw);
+      if (parsed?.code && /<html[\s>]/i.test(parsed.code)) return parsed;
+      invalidOutput = true;
+      lastError = null;
+      console.warn(`AI attempt ${attempt} returned an unparseable response (${raw.length} chars)`);
+    } catch (error) {
+      if (!(error instanceof AiError) || !error.retryable) throw error;
+      lastError = error;
+      console.warn(`AI attempt ${attempt} failed (${error.message}); retrying if time allows`);
+    }
   }
-  throw new AiError("The AI returned an invalid website. Please try again with a different prompt.");
+  throw (
+    lastError ||
+    new AiError("The AI returned an invalid website. Please try again with a different prompt.")
+  );
 };
 
 const sendError = (res, error, fallback) => {

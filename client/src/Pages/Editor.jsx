@@ -128,7 +128,7 @@ function WebsiteEditor() {
         setPrompt("")
         setMessages((m) => [...m, { role: "user", content: text }])
         try {
-            const { data } = await api.post(`/api/website/update/${id}`, { prompt: text }, { timeout: 300_000 })
+            const { data } = await api.post(`/api/website/update/${id}`, { prompt: text }, { timeout: 420_000 })
             setMessages((m) => [...m, { role: "ai", content: data.message }])
             setCode(data.code)
             setSavedCode(data.code)

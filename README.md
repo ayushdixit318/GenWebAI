@@ -6,7 +6,7 @@ You can refine it by chatting with the AI, edit the code directly, and publish i
 ## Features
 
 - **Google sign-in.** Firebase Auth on the client. The ID token is verified on the server with `firebase-admin`, and the session is an httpOnly JWT cookie that survives refreshes.
-- **AI generation.** A prompt becomes a full multi-section HTML/CSS/JS site via OpenRouter (DeepSeek by default, configurable). Typical time is 30–90 seconds.
+- **AI generation.** A prompt becomes a full multi-section HTML/CSS/JS site via OpenRouter (DeepSeek by default, configurable). Typical time is 1–3 minutes.
 - **Editor.**
   - Live sandboxed preview.
   - Chat with the AI to request changes. Recent conversation history is used as context.
@@ -26,7 +26,7 @@ You can refine it by chatting with the AI, edit the code directly, and publish i
 | --- | --- |
 | Client | React 19, Vite, Tailwind CSS v4, Redux Toolkit, React Router 7, Motion, Monaco Editor, Firebase Auth |
 | Server | Node.js, Express 5, Mongoose, JSON Web Tokens, firebase-admin, express-rate-limit |
-| AI | OpenRouter Chat Completions (default `deepseek/deepseek-chat-v3-0324`) |
+| AI | OpenRouter Chat Completions (default `deepseek/deepseek-v3.2`) |
 | Data | MongoDB Atlas |
 | Hosting | Vercel (client), Render (API) |
 

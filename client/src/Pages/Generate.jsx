@@ -33,8 +33,8 @@ function Generate() {
         setPhaseIndex(0)
         setLoading(true)
         try {
-            // Generation typically takes 30–90s; allow up to 5 minutes before giving up.
-            const { data } = await api.post("/api/website/generate", { prompt: prompt.trim() }, { timeout: 300_000 });
+            // Generation typically takes 1–3 minutes; allow up to 7 minutes before giving up.
+            const { data } = await api.post("/api/website/generate", { prompt: prompt.trim() }, { timeout: 420_000 });
             if (typeof data.remainingGenerations === "number") {
                 dispatch(setUsage({ generations: data.remainingGenerations }))
             }
@@ -69,7 +69,7 @@ function Generate() {
             setProgress(Math.floor(value))
             setPhaseIndex(phase)
 
-        }, 800)
+        }, 1600)
 
         return () => clearInterval(interval)
     }, [loading])
@@ -97,7 +97,7 @@ function Generate() {
                         <span className='block bg-linear-to-r from-white to-zinc-400 bg-clip-text text-transparent'>Real AI Power</span>
                     </h1>
                     <p className='text-zinc-400 max-w-2xl mx-auto'>
-                        Generation usually takes 30–90 seconds.
+                        Generation usually takes 1–3 minutes.
                         WebGenAI focuses on quality, not shortcuts.
                     </p>
 
@@ -165,7 +165,7 @@ function Generate() {
                         <div className='text-center text-xs text-zinc-400 mt-4'>
                             Usually takes{" "}
                             <span className="text-white font-medium">
-                                30–90 seconds
+                                1–3 minutes
                             </span>
                             . Please keep this tab open.
                         </div>

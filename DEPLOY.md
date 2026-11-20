@@ -56,7 +56,7 @@ The API verifies the Google sign-in **ID token** with `firebase-admin`, so a use
    | `MONGODB_URL` | Atlas string from step 1 |
    | `JWT_SECRET` | output of `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
    | `OPENROUTER_API_KEY` | from <https://openrouter.ai/keys> |
-   | `OPENROUTER_MODEL` | optional, default `deepseek/deepseek-chat-v3-0324` |
+   | `OPENROUTER_MODEL` | optional, default `deepseek/deepseek-v3.2` |
    | `FRONTEND_URL` | your Vercel URL, e.g. `https://webgenai.vercel.app` (placeholder until step 4) |
    | `FIREBASE_PROJECT_ID` / `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY` | from step 2 |
    | `DAILY_GENERATION_LIMIT` | optional, default `10` |
@@ -97,7 +97,7 @@ Also check **Authentication → Sign-in method → Google** is **Enabled**.
 
 1. Open the Vercel URL → **Get Started** → sign in with Google.
 2. Refresh. You should still be signed in, because the session cookie survived.
-3. Generate a site (30–90 s) → you land on `/editor/:id`. Ask the AI for a change, then edit and save code.
+3. Generate a site (1–3 min) → you land on `/editor/:id`. Ask the AI for a change, then edit and save code.
 4. Click **Deploy** → copy the link → open it in an incognito window. It loads without logging in.
 5. Dashboard lists the site → delete works → Logout works.
 
