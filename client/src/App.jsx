@@ -1,32 +1,34 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import Home from './Pages/Home.jsx';
-import Login from './Pages/components/Login.jsx';
-export const serverUrl = 'http://localhost:8000';
-import useGetCurrentuser from './hooks/useGetCurrentuser.jsx';
-import { useSelector } from 'react-redux';
-import Dashboard from './Pages/Dashboard.jsx';
-import Generate from './Pages/Generate.jsx';
-import { Navigate } from 'react-router-dom';
-import Editor from './Pages/Editor.jsx';
-import LiveSite from './Pages/LiveSite.jsx';
-import Pricing from './Pages/Pricing.jsx';
+import { lazy, Suspense } from "react";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import Home from "./Pages/Home.jsx";
+import Login from "./Pages/components/Login.jsx";
+import useGetCurrentuser from "./hooks/useGetCurrentuser.jsx";
+import ProtectedRoute from "./components/ProtectedRoute.jsx";
+import FullScreenLoader from "./components/FullScreenLoader.jsx";
+
+const Dashboard = lazy(() => import("./Pages/Dashboard.jsx"));
+const Generate = lazy(() => import("./Pages/Generate.jsx"));
+const Editor = lazy(() => import("./Pages/Editor.jsx"));
+const LiveSite = lazy(() => import("./Pages/LiveSite.jsx"));
+const NotFound = lazy(() => import("./Pages/NotFound.jsx"));
 
 function App() {
   useGetCurrentuser();
-  const { userData } = useSelector((state) => state.user);
   return (
     <BrowserRouter>
+      <Suspense fallback={<FullScreenLoader />}>
         <Routes>
-            <Route path='/' element={<Home/>}/>
-            <Route path='/dashboard' element={userData?<Dashboard/>:<Home/>} />
-            <Route path='/generate' element={userData?<Generate/>:<Home/>} />
-            <Route path='/editor/:id' element={userData?<Editor/>:<Home/>} />
-            <Route path='/site/:id' element={<LiveSite/>} />
-            <Route path='/pricing' element={<Pricing/>} />
-
+          <Route path="/" element={<Home />} />
+          <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+          <Route path="/generate" element={<ProtectedRoute><Generate /></ProtectedRoute>} />
+          <Route path="/editor/:id" element={<ProtectedRoute><Editor /></ProtectedRoute>} />
+          <Route path="/site/:slug" element={<LiveSite />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
+      </Suspense>
+      <Login />
     </BrowserRouter>
-  )
+  );
 }
 
-export default App
+export default App;

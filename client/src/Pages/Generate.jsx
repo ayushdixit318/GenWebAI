@@ -1,10 +1,11 @@
 import { ArrowLeft } from 'lucide-react'
-import React, { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from "motion/react"
-import { useState } from 'react'
-import axios from "axios"
-import { serverUrl } from '../App'
+import { useDispatch, useSelector } from 'react-redux'
+import { api, getErrorMessage } from '../lib/api'
+import { MAX_PROMPT_LENGTH } from '../config'
+import { setUsage } from '../redux/userSlice'
 
 const PHASES = [
     "Analyzing your idea…",
@@ -20,30 +21,33 @@ function Generate() {
     const [progress, setProgress] = useState(0)
     const [phaseIndex, setPhaseIndex] = useState(0)
     const [error,setError]=useState("")
-    const handleGenerateWebsite = async () => {
-        if (!prompt.trim()) return;
+    const dispatch = useDispatch()
+    const usage = useSelector((state) => state.user.userData?.usage)
+    const canSubmit = prompt.trim().length > 0 && !loading
 
+    const handleGenerateWebsite = async () => {
+        if (!canSubmit) return;
+
+        setError("")
+        setProgress(0)
+        setPhaseIndex(0)
         setLoading(true)
         try {
-            const { data } = await axios.post(
-                `${serverUrl}/api/website/generate`,
-                { prompt },
-                { withCredentials: true }
-            );
+            // Generation typically takes 30–90s; allow up to 5 minutes before giving up.
+            const { data } = await api.post("/api/website/generate", { prompt: prompt.trim() }, { timeout: 300_000 });
+            if (typeof data.remainingGenerations === "number") {
+                dispatch(setUsage({ generations: data.remainingGenerations }))
+            }
             navigate(`/editor/${data.websiteId}`);
         } catch (error) {
-            console.log("Error generating website", error.response?.data || error.message);
-            setError(error.response.data.message || "something went wrong")
+            console.error("Error generating website", error.response?.data || error.message);
+            setError(getErrorMessage(error, "Website generation failed. Please try again."))
+            setLoading(false)
         }
-        setLoading(false)
     }
 
     useEffect(() => {
-        if (!loading) {
-            setPhaseIndex(0)
-            setProgress(0)
-            return
-        }
+        if (!loading) return
 
         let value = 0
         let phase = 0
@@ -65,7 +69,7 @@ function Generate() {
             setProgress(Math.floor(value))
             setPhaseIndex(phase)
 
-        }, 1200)
+        }, 800)
 
         return () => clearInterval(interval)
     }, [loading])
@@ -93,8 +97,8 @@ function Generate() {
                         <span className='block bg-linear-to-r from-white to-zinc-400 bg-clip-text text-transparent'>Real AI Power</span>
                     </h1>
                     <p className='text-zinc-400 max-w-2xl mx-auto'>
-                        This process may take several minutes.
-                      GenwebAI focuses on quality, not shortcuts.
+                        Generation usually takes 30–90 seconds.
+                        WebGenAI focuses on quality, not shortcuts.
                     </p>
 
                 </motion.div>
@@ -103,27 +107,38 @@ function Generate() {
                     <div className='relative'>
                         <textarea
                             onChange={(e) => setPrompt(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) handleGenerateWebsite()
+                            }}
                             value={prompt}
+                            maxLength={MAX_PROMPT_LENGTH}
+                            disabled={loading}
                             placeholder='Describe your website in detail...'
-                            className='w-full h-56 p-6 rounded-3xl bg-black/60 border border-white/10 outline-none resize-none text-sm leading-relaxed focus:ring-2 focus:ring-white/20'></textarea>
+                            className='w-full h-56 p-6 rounded-3xl bg-black/60 border border-white/10 outline-none resize-none text-sm leading-relaxed focus:ring-2 focus:ring-white/20 disabled:opacity-60'></textarea>
+                    </div>
+                    <div className='mt-2 flex justify-between text-xs text-zinc-500'>
+                        <span>
+                            {usage ? `${Math.max(usage.generations, 0)} of ${usage.limits?.generations} generations left today` : ""}
+                        </span>
+                        <span>{prompt.length}/{MAX_PROMPT_LENGTH}</span>
                     </div>
                     
 
-                    {error && <p className='mt-4 text-sm text-red-400'>{error}</p>}
+                    {error && <p role='alert' className='mt-4 text-sm text-red-400'>{error}</p>}
 
                 </div>
                 <div className='flex justify-center'>
                     <motion.button
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.96 }}
+                        whileHover={canSubmit ? { scale: 1.05 } : undefined}
+                        whileTap={canSubmit ? { scale: 0.96 } : undefined}
                         onClick={handleGenerateWebsite}
-                        disabled={!prompt.trim() && loading}
-                        className={`px-10 py-4 rounded-2xl font-semibold text-lg  hover:cursor-pointer ${prompt.trim() && !loading
-                            ? "bg-white text-black"
+                        disabled={!canSubmit}
+                        className={`px-10 py-4 rounded-2xl font-semibold text-lg ${canSubmit
+                            ? "bg-white text-black hover:cursor-pointer"
                             : "bg-white/20 text-zinc-400 cursor-not-allowed"
                             }`}
                     >
-                        Generate Website
+                        {loading ? "Generating…" : "Generate Website"}
                     </motion.button>
                 </div>
 
@@ -148,10 +163,11 @@ function Generate() {
                         </div>
 
                         <div className='text-center text-xs text-zinc-400 mt-4'>
-                            Estimated time remaining:{" "}
+                            Usually takes{" "}
                             <span className="text-white font-medium">
-                                ~8–12 minutes
+                                30–90 seconds
                             </span>
+                            . Please keep this tab open.
                         </div>
 
                     </motion.div>
