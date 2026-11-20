@@ -18,7 +18,8 @@ if (missing.length) {
 const app = express();
 
 // Render (and most PaaS) sit behind a proxy; needed for secure cookies and correct client IPs.
-app.set("trust proxy", 1);
+// Use TRUST_PROXY=2 if requests also pass through the Vercel /api proxy.
+app.set("trust proxy", Number(process.env.TRUST_PROXY) || 1);
 
 // FRONTEND_URL may be a comma-separated list, e.g. "https://app.vercel.app,http://localhost:5173"
 const allowedOrigins = process.env.FRONTEND_URL.split(",")
