@@ -1,0 +1,21 @@
+# Dependencies & builds
+node_modules/
+dist/
+dist-ssr/
+
+# Environment files: never commit secrets. The .env.example templates are committed.
+.env
+.env.*
+!.env.example
+
+# Firebase service-account JSON downloads
+*serviceAccount*.json
+*-firebase-adminsdk-*.json
+
+# Logs & OS/editor files
+*.log
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.vercel
