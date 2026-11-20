@@ -1,12 +1,10 @@
 import mongoose from "mongoose";
-const connectDb =async () => {
-    try {
-        console.log("Connecting to MongoDB with URL:", process.env.MONGODB_URL);
-        await mongoose.connect(process.env.MONGODB_URL);
-        console.log("Connected to MongoDB successfully");
-    } catch (error) {
-        console.log("Error connecting to database", error);
-    }
-}
+
+// Never log the connection string: it contains database credentials.
+const connectDb = async () => {
+  console.log("Connecting to MongoDB...");
+  await mongoose.connect(process.env.MONGODB_URL, { serverSelectionTimeoutMS: 15000 });
+  console.log("Connected to MongoDB");
+};
 
 export default connectDb;

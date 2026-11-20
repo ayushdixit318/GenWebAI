@@ -1,15 +1,28 @@
 import express from "express";
-import { getCurrentUser } from "../controllers/usercontroller.js";
 import isAuth from "../middleware/isAuth.js";
-import { changes, deploy, generateWebsite, getAll, getBySlug, getWebsiteById } from "../controllers/websitecontroller.js";
+import { aiLimiter } from "../middleware/rateLimit.js";
+import {
+  changes,
+  deleteWebsite,
+  deploy,
+  generateWebsite,
+  getAll,
+  getBySlug,
+  getWebsiteById,
+  saveCode,
+} from "../controllers/websitecontroller.js";
 
 const websiteRouter = express.Router();
 
-websiteRouter.post("/generate", isAuth, generateWebsite);
+// Public: deployed sites are viewable by anyone.
+websiteRouter.get("/get-by-slug/:slug", getBySlug);
+
+websiteRouter.post("/generate", isAuth, aiLimiter, generateWebsite);
+websiteRouter.post("/update/:id", isAuth, aiLimiter, changes);
 websiteRouter.get("/get-by-id/:id", isAuth, getWebsiteById);
 websiteRouter.get("/get-all", isAuth, getAll);
-websiteRouter.post("/update/:id", isAuth, changes);
-websiteRouter.get("/deploy/:id", isAuth, deploy);
-websiteRouter.get("/get-by-slug/:slug", isAuth, getBySlug);
+websiteRouter.put("/save/:id", isAuth, saveCode);
+websiteRouter.post("/deploy/:id", isAuth, deploy);
+websiteRouter.delete("/delete/:id", isAuth, deleteWebsite);
 
 export default websiteRouter;

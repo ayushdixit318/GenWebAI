@@ -1,13 +1,13 @@
-import { generateResponse } from "../config/openRouter.js"
-import extractJson from "../utils/extractJson.js"
+import { getRemaining } from "../utils/quota.js";
 
-export const getCurrentUser=async (req,res)=>{
-    try {
-        if(!req.user){
-            return res.json({user:null})
-        }
-        return res.json({user:req.user})
-    } catch (error) {
-        return res.status(500).json({message:`get current user error ${error}`})
-    }
-}
+export const toPublicUser = (user) => ({
+  _id: user._id,
+  name: user.name,
+  email: user.email,
+  avatar: user.avatar,
+  usage: getRemaining(user),
+});
+
+export const getCurrentUser = (req, res) => {
+  return res.json({ user: toPublicUser(req.user) });
+};
